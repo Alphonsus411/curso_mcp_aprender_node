@@ -3,6 +3,9 @@ const path = require('path');
 const { isValidObjectId } = require('mongoose');
 const Project = require('../models/project');
 
+// Extensiones de imagen permitidas al subir archivos (en minúsculas y con el punto)
+const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+
 const save = (req, res) => {
 
     // Recibo datos
@@ -222,10 +225,9 @@ const uploadImage = (req, res) => {
     }
 
     // Solo se aceptan imágenes: el mimetype lo envía el cliente, así que se comprueba también la extensión
-    const allowedExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
     const extension = extractExtension(req.file);
 
-    if(!req.file.mimetype.startsWith('image/') || !allowedExtensions.includes(extension)){
+    if(!req.file.mimetype.startsWith('image/') || !ALLOWED_EXTENSIONS.includes(extension)){
         removeFile();
         return res.status(400).send({
             status: 'error',
