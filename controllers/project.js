@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { isValidObjectId } = require('mongoose');
 const Project = require('../models/project');
 
@@ -187,7 +189,72 @@ const update = (req, res) => {
     });
 
 }
-     
+
+const uploadImage = (req, res) => {
+
+    let id = req.params.id;
+
+    // Multer ya ha guardado el archivo en disco: si algo falla, hay que borrarlo para no dejar huérfanos
+    const removeFile = () => {
+        if(req.file){
+            fs.unlink(req.file.path, () => {});
+        }
+    };
+
+    if(!req.file){
+        return res.status(400).send({
+            status: 'error',
+            message: 'No se ha enviado ninguna imagen (campo "file0")'
+        });
+    }
+
+    // Solo se aceptan imágenes: el mimetype lo envía el cliente, así que se comprueba también la extensión
+    const allowedExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+    const extension = path.extname(req.file.originalname).toLowerCase();
+
+    if(!req.file.mimetype.startsWith('image/') || !allowedExtensions.includes(extension)){
+        removeFile();
+        return res.status(400).send({
+            status: 'error',
+            message: 'El archivo enviado no es una imagen válida (png, jpg, jpeg, gif o webp)'
+        });
+    }
+
+    if(!isValidObjectId(id)){
+        removeFile();
+        return res.status(400).send({
+            status: 'error',
+            message: 'El id del proyecto no es válido'
+        });
+    }
+
+    // Guardar en MongoDB el nombre del archivo en el campo "image" del proyecto
+    Project.findByIdAndUpdate(id, { image: req.file.filename }, { new: true })
+    .then(projectUpdated => {
+
+        if(!projectUpdated){
+            removeFile();
+            return res.status(404).send({
+                status: 'error',
+                message: 'No se encontró el proyecto'
+            });
+        }
+
+        return res.status(200).send({
+            status: 'success',
+            project: projectUpdated,
+            file: req.file.filename
+        });
+
+    }).catch(error => {
+        removeFile();
+        return res.status(500).send({
+            status: 'error',
+            message: 'Error al guardar la imagen del proyecto',
+            error
+        });
+    });
+}
 
 
 module.exports = {
@@ -195,5 +262,6 @@ module.exports = {
     list,
     item,
     deleteProject,
-    update
+    update,
+    uploadImage
 };
