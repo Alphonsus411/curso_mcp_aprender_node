@@ -10,6 +10,18 @@ const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
 const UPLOADS_DIR = path.join('uploads', 'images');
 const DEFAULT_IMAGE = 'default.jpg';
 
+// Borra del disco un archivo que multer ya había guardado (si lo hay)
+const discardFile = (file) => {
+    if(file){
+        fs.unlink(file.path, () => {});
+    }
+};
+
+// Comprueba que el archivo es una imagen: el mimetype lo envía el cliente, así que se comprueba también la extensión
+const isValidImage = (file) => {
+    return file.mimetype.startsWith('image/') && ALLOWED_EXTENSIONS.includes(path.extname(file.originalname).toLowerCase());
+};
+
 const save = (req, res) => {
 
     // Recibo datos
@@ -18,10 +30,24 @@ const save = (req, res) => {
 
     // Validar datos
     if(!body.name || !body.description) {
+        discardFile(req.file);
         return res.status(400).send({
             status: 'error',
             message: 'Faltan datos por enviar'
         });
+    }
+
+    // Si se ha enviado una imagen (campo "image"), validarla y asociarla al proyecto
+    if(req.file){
+        if(!isValidImage(req.file)){
+            discardFile(req.file);
+            return res.status(400).send({
+                status: 'error',
+                message: `El archivo enviado no es una imagen válida (${ALLOWED_EXTENSIONS.map(ext => ext.slice(1)).join(', ')})`
+            });
+        }
+
+        body.image = req.file.filename;
     }
 
     // Crear el objeto
@@ -36,7 +62,8 @@ const save = (req, res) => {
         });
 
     }).catch(error => {
-         return res.status(500).send({
+        discardFile(req.file);
+        return res.status(500).send({
             status: 'error',
             message: 'Error al guardar el proyecto',
             error
@@ -231,7 +258,7 @@ const uploadImage = (req, res) => {
     // Solo se aceptan imágenes: el mimetype lo envía el cliente, así que se comprueba también la extensión
     const extension = extractExtension(req.file);
 
-    if(!req.file.mimetype.startsWith('image/') || !ALLOWED_EXTENSIONS.includes(extension)){
+    if(!isValidImage(req.file)){
         removeFile();
         return res.status(400).send({
             status: 'error',
