@@ -6,6 +6,10 @@ const Project = require('../models/project');
 // Extensiones de imagen permitidas al subir archivos (en minúsculas y con el punto)
 const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
 
+// Carpeta donde multer guarda las imágenes (la misma que en routes/project.js) e imagen por defecto del modelo
+const UPLOADS_DIR = path.join('uploads', 'images');
+const DEFAULT_IMAGE = 'default.jpg';
+
 const save = (req, res) => {
 
     // Recibo datos
@@ -231,7 +235,7 @@ const uploadImage = (req, res) => {
         removeFile();
         return res.status(400).send({
             status: 'error',
-            message: 'El archivo enviado no es una imagen válida (png, jpg, jpeg, gif o webp)'
+            message: `El archivo enviado no es una imagen válida (${ALLOWED_EXTENSIONS.map(ext => ext.slice(1)).join(', ')})`
         });
     }
 
@@ -246,10 +250,11 @@ const uploadImage = (req, res) => {
     // Guardar en MongoDB el nombre del archivo en el campo "image" del proyecto
     const { path: filePath, fileName } = extractPath(req.file);
 
-    Project.findByIdAndUpdate(id, { image: fileName }, { new: true })
-    .then(projectUpdated => {
+    // Sin { new: true }: devuelve el proyecto tal y como estaba, para conocer la imagen anterior
+    Project.findByIdAndUpdate(id, { image: fileName })
+    .then(projectBefore => {
 
-        if(!projectUpdated){
+        if(!projectBefore){
             removeFile();
             return res.status(404).send({
                 status: 'error',
@@ -257,9 +262,14 @@ const uploadImage = (req, res) => {
             });
         }
 
+        // Eliminar la imagen anterior del disco (nunca la imagen por defecto); basename evita salir de la carpeta
+        if(projectBefore.image && projectBefore.image !== DEFAULT_IMAGE && projectBefore.image !== fileName){
+            fs.unlink(path.join(UPLOADS_DIR, path.basename(projectBefore.image)), () => {});
+        }
+
         return res.status(200).send({
             status: 'success',
-            project: projectUpdated,
+            project: { ...projectBefore.toObject(), image: fileName },
             file: fileName,
             path: filePath,
             extension
