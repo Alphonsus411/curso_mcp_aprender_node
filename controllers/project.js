@@ -198,6 +198,11 @@ const extractPath = (file) => {
     };
 };
 
+// Extrae la extensión del archivo subido, en minúsculas y con el punto (p. ej. ".png")
+const extractExtension = (file) => {
+    return path.extname(file.originalname).toLowerCase();
+};
+
 const uploadImage = (req, res) => {
 
     let id = req.params.id;
@@ -218,7 +223,7 @@ const uploadImage = (req, res) => {
 
     // Solo se aceptan imágenes: el mimetype lo envía el cliente, así que se comprueba también la extensión
     const allowedExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
-    const extension = path.extname(req.file.originalname).toLowerCase();
+    const extension = extractExtension(req.file);
 
     if(!req.file.mimetype.startsWith('image/') || !allowedExtensions.includes(extension)){
         removeFile();
