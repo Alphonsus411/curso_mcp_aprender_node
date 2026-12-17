@@ -259,7 +259,8 @@ const uploadImage = (req, res) => {
             status: 'success',
             project: projectUpdated,
             file: fileName,
-            path: filePath
+            path: filePath,
+            extension
         });
 
     }).catch(error => {
