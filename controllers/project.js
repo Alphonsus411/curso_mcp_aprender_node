@@ -285,6 +285,30 @@ const uploadImage = (req, res) => {
     });
 }
 
+const getImage = (req, res) => {
+
+    // Sacar el nombre del archivo de la ruta (basename) para evitar salir de la carpeta
+    const fileName = path.basename(req.params.fileName);
+    const filePath = path.join(UPLOADS_DIR, fileName);
+
+    // Construir la ruta absoluta del archivo
+    const absolutePath = path.resolve(filePath);
+
+    // Verificar si el archivo existe antes de enviarlo
+    fs.access(absolutePath, fs.constants.F_OK, (err) => {
+
+        if(err){
+            return res.status(404).send({
+                status: 'error',
+                message: 'La imagen no existe'
+            });
+        }
+
+        // Devolver respuesta con la imagen
+        return res.sendFile(absolutePath);
+    });
+}
+
 
 module.exports = {
     save,
@@ -292,5 +316,6 @@ module.exports = {
     item,
     deleteProject,
     update,
-    uploadImage
+    uploadImage,
+    getImage
 };
