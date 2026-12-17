@@ -190,6 +190,14 @@ const update = (req, res) => {
 
 }
 
+// Extrae del archivo subido por multer su ruta (normalizada, con "/") y su nombre
+const extractPath = (file) => {
+    return {
+        path: file.path.split(path.sep).join('/'),
+        fileName: path.basename(file.path)
+    };
+};
+
 const uploadImage = (req, res) => {
 
     let id = req.params.id;
@@ -229,7 +237,9 @@ const uploadImage = (req, res) => {
     }
 
     // Guardar en MongoDB el nombre del archivo en el campo "image" del proyecto
-    Project.findByIdAndUpdate(id, { image: req.file.filename }, { new: true })
+    const { path: filePath, fileName } = extractPath(req.file);
+
+    Project.findByIdAndUpdate(id, { image: fileName }, { new: true })
     .then(projectUpdated => {
 
         if(!projectUpdated){
@@ -243,7 +253,8 @@ const uploadImage = (req, res) => {
         return res.status(200).send({
             status: 'success',
             project: projectUpdated,
-            file: req.file.filename
+            file: fileName,
+            path: filePath
         });
 
     }).catch(error => {
