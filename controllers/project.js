@@ -157,6 +157,11 @@ const deleteProject = (req, res) => {
             });
         }
 
+        // Eliminar la imagen del proyecto del disco (nunca la imagen por defecto); basename evita salir de la carpeta
+        if(project.image && project.image !== DEFAULT_IMAGE){
+            fs.unlink(path.join(UPLOADS_DIR, path.basename(project.image)), () => {});
+        }
+
         return res.status(200).send({
             status: 'success',
             project
