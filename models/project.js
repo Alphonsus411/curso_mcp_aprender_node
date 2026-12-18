@@ -1,4 +1,5 @@
 // Importar la librería Mongoose
+const path = require('path');
 const { Schema, model } = require('mongoose');
 
 
@@ -28,6 +29,15 @@ const ProjectSchema = new Schema({
     }
 });
 
+
+
+// Carpeta donde se guardan las imágenes de los proyectos
+const UPLOADS_DIR = path.join('uploads', 'images');
+
+// Devuelve la ruta absoluta de la imagen del proyecto (basename evita salir de la carpeta de imágenes)
+ProjectSchema.methods.getImagePath = function () {
+    return path.resolve(UPLOADS_DIR, path.basename(this.image || 'default.jpg'));
+};
 
 
 // Crear el modelo, indicarle la colección donde se van a guardar los documentos

@@ -337,6 +337,50 @@ const getImage = (req, res) => {
 }
 
 
+// Devuelve la imagen asociada a un proyecto a partir de su id
+const getProjectImage = (req, res) => {
+
+    let id = req.params.id;
+
+    if(!isValidObjectId(id)){
+        return res.status(400).send({
+            status: 'error',
+            message: 'El id del proyecto no es válido'
+        });
+    }
+
+    Project.findById(id)
+    .then(project => {
+
+        if(!project){
+            return res.status(404).send({
+                status: 'error',
+                message: 'No se encontró el proyecto'
+            });
+        }
+
+        const imagePath = project.getImagePath();
+
+        fs.access(imagePath, fs.constants.F_OK, (err) => {
+            if(err){
+                return res.status(404).send({
+                    status: 'error',
+                    message: 'La imagen no existe'
+                });
+            }
+            return res.sendFile(imagePath);
+        });
+
+    }).catch(error => {
+        return res.status(500).send({
+            status: 'error',
+            message: 'Error al obtener la imagen del proyecto',
+            error
+        });
+    });
+}
+
+
 module.exports = {
     save,
     list,
@@ -344,5 +388,6 @@ module.exports = {
     deleteProject,
     update,
     uploadImage,
-    getImage
+    getImage,
+    getProjectImage
 };
