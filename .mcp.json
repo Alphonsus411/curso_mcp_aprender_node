@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "proyectos-api": {
+      "command": "node",
+      "args": ["mcp/server.js"],
+      "env": {
+        "API_URL": "http://localhost:3000/api/project"
+      }
+    }
+  }
+}
